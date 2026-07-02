@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>브랜드 맞추기 챌린지</title>
+  <style>
+    /* ===== CSS Custom Properties (파스텔 테마 변수) ===== */
+    :root {
+      --color-bg: #FFF8F0;
+      --color-primary: #FF8FAB;
+      --color-secondary: #A8D8EA;
+      --color-accent: #FFD93D;
+      --color-success: #6BCB77;
+      --color-error: #FF6B6B;
+      --color-text: #2D3436;
+      --color-text-light: #636E72;
+      --color-card-bg: #FFFFFF;
+      --color-overlay: rgba(0, 0, 0, 0.6);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+      --max-width: 430px;
+      --min-touch: 48px;
+      --transition: 300ms ease;
+    }
+
+    /* ===== 전역 리셋 ===== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    /* ===== 기본 바디 스타일 ===== */
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
+      background: linear-gradient(135deg, var(--color-bg) 0%, #FFE8D6 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: var(--color-text);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ===== 메인 컨테이너 ===== */
+    .container {
+      width: 100%;
+      max-width: var(--max-width);
+      min-height: 100vh;
+      padding: 20px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ===== 화면(Screen) 기본 스타일 ===== */
+    .screen {
+      display: none;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity var(--transition), transform var(--transition);
+      width: 100%;
+    }
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ===== 카테고리 선택 화면 ===== */
+    .category-title {
+      font-size: 24px;
+      font-weight: 700;
+      text-align: center;
+      margin-top: 20px;
+      margin-bottom: 8px;
+    }
+    .category-subtitle {
+      font-size: 14px;
+      color: var(--color-primary);
+      font-weight: 600;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .category-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+      padding: 0 4px;
+    }
+    .category-card {
+      background: var(--color-card-bg);
+      border: 2px solid transparent;
+      border-radius: var(--radius);
+      padding: 20px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+      min-height: 130px;
+      min-width: var(--min-touch);
+    }
+    .category-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+    }
+    .category-card:active {
+      transform: scale(0.96);
+      border-color: var(--color-primary);
+    }
+    .category-card .icon { font-size: 32px; }
+    .category-card .name { font-size: 13px; font-weight: 700; text-align: center; color: var(--color-text); }
+    .category-card .difficulty { font-size: 11px; color: var(--color-text-light); }
+
+    /* ===== 퀴즈 화면 ===== */
+    .quiz-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      margin-bottom: 16px;
+    }
+    .btn-retry {
+      background: none;
+      border: 1.5px solid var(--color-text-light);
+      color: var(--color-text-light);
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: var(--min-touch);
+      display: flex;
+      align-items: center;
+      transition: background 200ms ease;
+    }
+    .btn-retry:active { background: rgba(0,0,0,0.05); }
+    .progress {
+      background: var(--color-primary);
+      color: white;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .quiz-image-wrap {
+      width: 100%;
+      max-width: 320px;
+      height: 220px;
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 16px;
+      background: #f0f0f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .quiz-image {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: var(--radius);
+    }
+    .question-text {
+      font-size: 16px;
+      font-weight: 600;
+      text-align: center;
+      margin-bottom: 16px;
+      padding: 0 8px;
+      line-height: 1.6;
+      word-break: keep-all;
+    }
+
+    /* ===== 타이머 ===== */
+    .timer-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 320px;
+      margin-bottom: 20px;
+    }
+    .timer-bar-bg {
+      flex: 1;
+      height: 10px;
+      background: #eee;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .timer-bar {
+      height: 100%;
+      width: 100%;
+      background: var(--color-primary);
+      border-radius: 5px;
+      transition: width 50ms linear, background-color 200ms ease;
+    }
+    .timer-bar.warning { background: var(--color-accent); }
+    .timer-bar.danger { background: var(--color-error); animation: blink 500ms infinite; }
+    .timer-text {
+      font-size: 14px;
+      font-weight: 700;
+      min-width: 32px;
+      text-align: right;
+      color: var(--color-text);
+    }
+    .timer-text.danger { color: var(--color-error); }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* ===== 선택지 버튼 ===== */
+    .options {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .option-btn {
+      width: 100%;
+      padding: 14px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: var(--radius-sm);
+      background: var(--color-card-bg);
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      min-height: var(--min-touch);
+      text-align: left;
+      transition: border-color 200ms ease, background-color 200ms ease, transform 200ms ease;
+    }
+    .option-btn:active { transform: scale(0.98); }
+    .option-btn.correct {
+      background: rgba(107, 203, 119, 0.2);
+      border-color: var(--color-success);
+      color: #1a7a2e;
+      font-weight: 700;
+    }
+    .option-btn.wrong {
+      background: rgba(255, 107, 107, 0.2);
+      border-color: var(--color-error);
+      color: #c0392b;
+      font-weight: 700;
+      animation: shake 500ms ease;
+    }
+    .option-btn:disabled { cursor: not-allowed; opacity: 0.7; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    /* ===== 콤보 팝업 ===== */
+    .combo-popup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--color-primary);
+      text-shadow: 0 2px 8px rgba(255,143,171,0.3);
+      animation: combo-pop 800ms ease forwards;
+      z-index: 999;
+      pointer-events: none;
+    }
+    @keyframes combo-pop {
+      0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+      30% { transform: translate(-50%, -50%) scale(1.3); opacity: 1; }
+      70% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -60%) scale(0.8); opacity: 0; }
+    }
+
+    /* ===== 결과 화면 ===== */
+    .result-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 60vh;
+      text-align: center;
+      padding: 20px;
+      position: relative;
+    }
+    .result-emoji { font-size: 64px; margin-bottom: 16px; }
+    .success-title, .result-title { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+    .success-message, .result-message { font-size: 16px; color: var(--color-text-light); margin-bottom: 8px; white-space: pre-line; line-height: 1.8; }
+    .success-badge {
+      display: inline-block;
+      background: var(--color-accent);
+      color: var(--color-text);
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .result-brand { font-size: 20px; font-weight: 700; color: var(--color-primary); margin: 8px 0; }
+    .result-desc {
+      font-size: 14px;
+      color: var(--color-text-light);
+      margin-bottom: 24px;
+      line-height: 1.5;
+      padding: 0 16px;
+    }
+    .character-image {
+      width: 80%;
+      max-width: 320px;
+      height: auto;
+      min-height: 25vh;
+      object-fit: contain;
+      margin-bottom: 16px;
+    }
+    .btn-action {
+      border: none;
+      padding: 16px 40px;
+      border-radius: 30px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: var(--min-touch);
+      margin-top: 20px;
+      transition: transform 200ms ease;
+    }
+    .btn-action:active { transform: scale(0.95); }
+    .btn-success {
+      background: linear-gradient(135deg, var(--color-success), #4CAF50);
+      color: white;
+      box-shadow: 0 4px 12px rgba(107, 203, 119, 0.4);
+    }
+    .btn-fail {
+      background: linear-gradient(135deg, var(--color-primary), #FF6B9D);
+      color: white;
+      box-shadow: 0 4px 12px rgba(255, 143, 171, 0.4);
+    }
+
+    /* ===== Confetti 애니메이션 ===== */
+    .confetti-container {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 998;
+      overflow: hidden;
+    }
+    .confetti-piece {
+      position: absolute;
+      top: -20px;
+      width: 10px; height: 10px;
+      border-radius: 2px;
+      animation: confetti-fall linear forwards;
+    }
+    @keyframes confetti-fall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+
+    /* ===== 확인 다이얼로그 ===== */
+    .confirm-dialog {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    .confirm-dialog.active { display: flex; }
+    .modal-overlay {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: var(--color-overlay);
+    }
+    .confirm-box {
+      position: relative;
+      background: white;
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      max-width: 300px;
+      width: 85%;
+      z-index: 1;
+    }
+    .confirm-box p { font-size: 16px; font-weight: 600; margin-bottom: 20px; line-height: 1.5; }
+    .confirm-buttons { display: flex; gap: 10px; justify-content: center; }
+    .btn-confirm-yes, .btn-confirm-no {
+      padding: 12px 24px;
+      border-radius: 25px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: var(--min-touch);
+      border: none;
+      transition: transform 200ms ease;
+    }
+    .btn-confirm-yes:active, .btn-confirm-no:active { transform: scale(0.95); }
+    .btn-confirm-yes { background: var(--color-primary); color: white; }
+    .btn-confirm-no { background: #eee; color: var(--color-text); }
+
+    /* ===== 이미지 줌 모달 ===== */
+    .image-modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 1100;
+      align-items: center;
+      justify-content: center;
+      background: var(--color-overlay);
+    }
+    .image-modal.active { display: flex; }
+    .image-modal img {
+      max-width: 90%;
+      max-height: 80%;
+      border-radius: var(--radius);
+      object-fit: contain;
+    }
+    .image-modal-close {
+      position: absolute;
+      top: 20px; right: 20px;
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: white;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ===== 위험 경고 플래시 ===== */
+    .danger-flash {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(255, 107, 107, 0.15);
+      pointer-events: none;
+      z-index: 900;
+      animation: flash-pulse 500ms infinite;
+    }
+    @keyframes flash-pulse {
+      0%, 100% { opacity: 0; }
+      50% { opacity: 1; }
+    }
+
+    /* ===== 반응형 ===== */
+    @media (max-width: 360px) {
+      .container { padding: 16px 12px; }
+      .category-title { font-size: 20px; }
+      .category-card { padding: 16px 8px; min-height: 110px; }
+      .category-card .name { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- 카테고리 선택 화면 -->
+    <section id="screen-category" class="screen active">
+      <h1 class="category-title">★ 눈썰미를 알아보자!</h1>
+      <p class="category-subtitle">브랜드 맞추기 챌린지! 카테고리를 선택하세요</p>
+      <div class="category-grid">
+        <button class="category-card" data-category="luxury">
+          <span class="icon">💎</span>
+          <span class="name">럭셔리</span>
+          <span class="difficulty">어려움</span>
+        </button>
+        <button class="category-card" data-category="sports">
+          <span class="icon">🏃</span>
+          <span class="name">스포츠</span>
+          <span class="difficulty">쉬움</span>
+        </button>
+        <button class="category-card" data-category="living">
+          <span class="icon">🏠</span>
+          <span class="name">리빙</span>
+          <span class="difficulty">보통</span>
+        </button>
+        <button class="category-card" data-category="fashion">
+          <span class="icon">👗</span>
+          <span class="name">패션</span>
+          <span class="difficulty">보통</span>
+        </button>
+        <button class="category-card" data-category="food">
+          <span class="icon">🍰</span>
+          <span class="name">푸드</span>
+          <span class="difficulty">어려움</span>
+        </button>
+        <button class="category-card" data-category="beauty">
+          <span class="icon">💄</span>
+          <span class="name">뷰티</span>
+          <span class="difficulty">보통</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 퀴즈 문제 화면 -->
+    <section id="screen-quiz" class="screen">
+      <div class="quiz-header">
+        <button class="btn-retry" id="btn-retry">↩ 다시 도전하기</button>
+        <span class="progress" id="progress">1/3</span>
+      </div>
+      <div class="quiz-image-wrap" id="quiz-image-wrap">
+        <img id="quiz-image" class="quiz-image" alt="브랜드 이미지" />
+      </div>
+      <p class="question-text" id="question-text">무슨 브랜드일까요?</p>
+      <div class="timer-wrap">
+        <div class="timer-bar-bg"><div class="timer-bar" id="timer-bar"></div></div>
+        <span class="timer-text" id="timer-text">3.0</span>
+      </div>
+      <div class="options" id="options">
+        <button class="option-btn" data-index="0"></button>
+        <button class="option-btn" data-index="1"></button>
+        <button class="option-btn" data-index="2"></button>
+      </div>
+    </section>
+
+    <!-- 성공(축하) 화면 -->
+    <section id="screen-success" class="screen">
+      <div class="result-screen">
+        <div class="confetti-container" id="confetti-container"></div>
+        <img id="character-image" class="character-image" alt="캐릭터 이미지" style="display:none;" />
+        <span class="success-badge" id="success-badge"></span>
+        <h2 class="success-title" id="success-title">축하합니다!</h2>
+        <p class="success-message" id="success-message">3문제 모두 정답!</p>
+        <button class="btn-action btn-success" id="btn-success-retry">다시 도전하기</button>
+      </div>
+    </section>
+
+    <!-- 실패 화면 -->
+    <section id="screen-fail" class="screen">
+      <div class="result-screen">
+        <div class="result-emoji">😢</div>
+        <h2 class="result-title">아쉬워요!</h2>
+        <p class="result-message" id="fail-message">정답은...</p>
+        <p class="result-brand" id="fail-answer"></p>
+        <p class="result-desc" id="fail-desc"></p>
+        <button class="btn-action btn-fail" id="btn-fail-retry">다시 시도</button>
+      </div>
+    </section>
+
+    <!-- 재시작 확인 다이얼로그 -->
+    <div id="confirm-dialog" class="confirm-dialog">
+      <div class="modal-overlay" id="confirm-overlay"></div>
+      <div class="confirm-box">
+        <p>처음부터 다시 시작할까요?</p>
+        <div class="confirm-buttons">
+          <button class="btn-confirm-yes" id="confirm-yes">확인</button>
+          <button class="btn-confirm-no" id="confirm-no">취소</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 이미지 줌 모달 -->
+    <div id="image-modal" class="image-modal">
+      <button class="image-modal-close" id="image-modal-close">✕</button>
+      <img id="image-modal-img" src="" alt="확대 이미지" />
+    </div>
+  </div>
+
+  <script>
+    /* ===== 퀴즈 데이터 (6 카테고리 × 3문제 = 18문제) ===== */
+    const quizData = {
+      luxury: {
+        name: "럭셔리",
+        icon: "💎",
+        difficulty: "어려움",
+        character: "images/character-luxury.jpg",
+        successBadge: "럭셔리 마스터 인증",
+        successTitle: "럭셔리 끝판왕!",
+        successMessage: "당신의 눈은 명품급 ✨\n럭셔리 브랜드를 완벽히 꿰뚫어 보시네요!",
+        questions: [
+          { image: "images/luxury/q1.jpg", answer: "구찌", options: ["구찌", "프라다", "버버리"] },
+          { image: "images/luxury/q2.jpg", answer: "샤넬", options: ["샤넬", "까르띠에", "불가리"] },
+          { image: "images/luxury/q3.jpg", answer: "루이비통", options: ["루이비통", "펜디", "보테가베네타"] }
+        ]
+      },
+      sports: {
+        name: "스포츠",
+        icon: "🏃",
+        difficulty: "쉬움",
+        character: "images/chracter-sports.jpg",
+        successBadge: "스포츠 마니아 인증",
+        successTitle: "스포츠 척척박사!",
+        successMessage: "스포츠 브랜드는 식은 죽 먹기죠?\n역시 운동 좀 하시는 분! 💪",
+        questions: [
+          { image: "images/sports/q1.jpg", answer: "나이키", options: ["나이키", "아디다스", "언더아머"] },
+          { image: "images/sports/q2.jpg", answer: "아디다스", options: ["아디다스", "리바이스", "뉴발란스"] },
+          { image: "images/sports/q3.jpg", answer: "뉴발란스", options: ["뉴발란스", "나이키", "아식스"] }
+        ]
+      },
+      living: {
+        name: "리빙",
+        icon: "🏠",
+        difficulty: "보통",
+        character: "images/character-living.jpg",
+        successBadge: "리빙 전문가 인증",
+        successTitle: "라이프스타일 큐레이터!",
+        successMessage: "리빙 브랜드를 척척 맞추다니!\n집꾸미기 능력자시네요 🏡",
+        questions: [
+          { image: "images/living/q1.jpg", answer: "르크루제", options: ["르크루제", "스타우브", "이딸라"] },
+          { image: "images/living/q2.jpg", answer: "조말론", options: ["조말론", "딥티크", "이솝"] },
+          { image: "images/living/q3.jpg", answer: "다이슨", options: ["다이슨", "보스", "뱅앤올룹슨"] }
+        ]
+      },
+      fashion: {
+        name: "패션",
+        icon: "👗",
+        difficulty: "보통",
+        character: "images/character-fashion.jpg",
+        successBadge: "패셔니스타 인증",
+        successTitle: "패션 고수 등극!",
+        successMessage: "패션 감각이 남다르시네요!\n스타일리시한 당신에게 박수 👏",
+        questions: [
+          { image: "images/fashion/q1.jpg", answer: "타미힐피거", options: ["타미힐피거", "라코스테", "빈폴"] },
+          { image: "images/fashion/q2.jpg", answer: "폴로 랄프로렌", options: ["폴로 랄프로렌", "코치", "마이클코어스"] },
+          { image: "images/fashion/q3.jpg", answer: "캘빈클라인", options: ["캘빈클라인", "DKNY", "띠어리"] }
+        ]
+      },
+      food: {
+        name: "푸드",
+        icon: "🍰",
+        difficulty: "어려움",
+        character: "images/chracter-food.jpg",
+        successBadge: "미식가 인증",
+        successTitle: "푸드 감별사!",
+        successMessage: "맛집 브랜드까지 꿰뚫다니!\n진정한 푸디스타 🤤",
+        questions: [
+          { image: "images/food/q1.jpg", answer: "하츠베이커리", options: ["하츠베이커리", "메종드브르", "오월의종"] },
+          { image: "images/food/q2.jpg", answer: "한입소반", options: ["한입소반", "정성한상", "맛담"] },
+          { image: "images/food/q3.jpg", answer: "만석닭강정", options: ["만석닭강정", "깐풍명가", "굽네치킨"] }
+        ]
+      },
+      beauty: {
+        name: "뷰티",
+        icon: "💄",
+        difficulty: "보통",
+        character: "images/character-beauty.jpg",
+        successBadge: "뷰티 고수 인증",
+        successTitle: "뷰티 끝판왕!",
+        successMessage: "화장품 브랜드를 완벽히 구분하시다니!\n뷰티 유튜버 하셔도 되겠어요 💋",
+        questions: [
+          { image: "images/beauty/q1.jpg", answer: "설화수", options: ["설화수", "후", "오휘"] },
+          { image: "images/beauty/q2.jpg", answer: "맥", options: ["맥", "나스", "바비브라운"] },
+          { image: "images/beauty/q3.jpg", answer: "입생로랑", options: ["입생로랑", "디올", "톰포드"] }
+        ]
+      }
+    };
+
+    /* ===== 유틸리티 함수 ===== */
+
+    // Fisher-Yates 셔플
+    function shuffle(arr) {
+      const shuffled = [...arr];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
+
+    // 타이머 상태 분류
+    function getTimerState(remaining) {
+      if (remaining <= 1000) return 'danger';
+      if (remaining <= 1800) return 'warning';
+      return 'normal';
+    }
+
+    // 초기 게임 상태 생성
+    function createInitialState() {
+      return {
+        currentCategory: null,
+        currentQuestion: 0,
+        score: 0,
+        questions: [],
+        isAnswered: false,
+        timer: null,
+        timerStart: 0,
+        timerDuration: 3000
+      };
+    }
+
+    // 게임 상태 리셋
+    function resetGame(state) {
+      const initial = createInitialState();
+      Object.assign(state, initial);
+      return state;
+    }
+
+    /* ===== 게임 상태 & DOM 참조 ===== */
+    const gameState = createInitialState();
+    let comboCount = 0;
+
+    const btnRetry = document.getElementById('btn-retry');
+    const btnSuccessRetry = document.getElementById('btn-success-retry');
+    const btnFailRetry = document.getElementById('btn-fail-retry');
+    const confirmDialog = document.getElementById('confirm-dialog');
+    const confirmYes = document.getElementById('confirm-yes');
+    const confirmNo = document.getElementById('confirm-no');
+    const confirmOverlay = document.getElementById('confirm-overlay');
+    const progressEl = document.getElementById('progress');
+    const quizImage = document.getElementById('quiz-image');
+    const quizImageWrap = document.getElementById('quiz-image-wrap');
+    const questionText = document.getElementById('question-text');
+    const timerBar = document.getElementById('timer-bar');
+    const timerText = document.getElementById('timer-text');
+    const optionsEl = document.getElementById('options');
+    const failMessage = document.getElementById('fail-message');
+    const failAnswer = document.getElementById('fail-answer');
+    const failDesc = document.getElementById('fail-desc');
+    const imageModal = document.getElementById('image-modal');
+    const imageModalImg = document.getElementById('image-modal-img');
+    const imageModalClose = document.getElementById('image-modal-close');
+    const characterImage = document.getElementById('character-image');
+    const successBadge = document.getElementById('success-badge');
+    const successTitle = document.getElementById('success-title');
+    const successMessage = document.getElementById('success-message');
+
+    /* ===== 화면 전환 ===== */
+    function showScreen(name) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      setTimeout(() => {
+        const target = document.getElementById('screen-' + name);
+        if (target) target.classList.add('active');
+      }, 50);
+    }
+
+    /* ===== 타이머 관리 ===== */
+    function startTimer() {
+      stopTimer();
+      gameState.timerStart = Date.now();
+      timerBar.style.width = '100%';
+      timerBar.className = 'timer-bar';
+      timerText.className = 'timer-text';
+      timerText.textContent = '3.0';
+      removeDangerFlash();
+
+      gameState.timer = setInterval(() => {
+        const elapsed = Date.now() - gameState.timerStart;
+        const remaining = Math.max(0, gameState.timerDuration - elapsed);
+        const percent = (remaining / gameState.timerDuration) * 100;
+        const seconds = (remaining / 1000).toFixed(1);
+
+        timerBar.style.width = percent + '%';
+        timerText.textContent = seconds;
+
+        const state = getTimerState(remaining);
+        timerBar.className = 'timer-bar';
+        timerText.className = 'timer-text';
+        if (state === 'warning') {
+          timerBar.classList.add('warning');
+        } else if (state === 'danger') {
+          timerBar.classList.add('danger');
+          timerText.classList.add('danger');
+          showDangerFlash();
+        }
+
+        if (remaining <= 0) {
+          stopTimer();
+          timerBar.style.width = '0%';
+          timerText.textContent = '0.0';
+          handleTimeOut();
+        }
+      }, 50);
+    }
+
+    function stopTimer() {
+      if (gameState.timer) {
+        clearInterval(gameState.timer);
+        gameState.timer = null;
+      }
+      removeDangerFlash();
+    }
+
+    function showDangerFlash() {
+      if (!document.querySelector('.danger-flash')) {
+        const flash = document.createElement('div');
+        flash.className = 'danger-flash';
+        document.body.appendChild(flash);
+      }
+    }
+
+    function removeDangerFlash() {
+      const flash = document.querySelector('.danger-flash');
+      if (flash) flash.remove();
+    }
+
+    /* ===== 문제 렌더링 ===== */
+    function renderQuestion() {
+      const q = gameState.questions[gameState.currentQuestion];
+      if (!q) return;
+
+      progressEl.textContent = (gameState.currentQuestion + 1) + '/3';
+      quizImage.src = q.image;
+      quizImage.alt = '브랜드 이미지';
+      questionText.textContent = '무슨 브랜드일까요?';
+
+      // 선택지 셔플
+      const shuffledOptions = shuffle(q.options);
+      const buttons = optionsEl.querySelectorAll('.option-btn');
+      buttons.forEach((btn, i) => {
+        btn.textContent = shuffledOptions[i];
+        btn.className = 'option-btn';
+        btn.disabled = false;
+        btn.dataset.value = shuffledOptions[i];
+      });
+
+      gameState.isAnswered = false;
+      startTimer();
+    }
+
+    /* ===== 이미지 에러 처리 ===== */
+    quizImage.onerror = function() {
+      this.style.display = 'none';
+      const wrap = this.parentElement;
+      const existing = wrap.querySelector('.img-placeholder');
+      if (existing) existing.remove();
+      const placeholder = document.createElement('div');
+      placeholder.className = 'img-placeholder';
+      placeholder.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;background:#f8f8f8;border-radius:16px;';
+      placeholder.innerHTML = '<span style="font-size:48px;">📷</span><span style="font-size:13px;color:#999;margin-top:8px;">이미지 준비중</span>';
+      wrap.appendChild(placeholder);
+    };
+    quizImage.onload = function() {
+      this.style.display = 'block';
+      const placeholder = this.parentElement.querySelector('.img-placeholder');
+      if (placeholder) placeholder.remove();
+    };
+
+    /* ===== 정답/오답 처리 ===== */
+    function handleAnswer(selectedBtn) {
+      if (gameState.isAnswered) return;
+      gameState.isAnswered = true;
+      stopTimer();
+
+      const q = gameState.questions[gameState.currentQuestion];
+      const selectedValue = selectedBtn.dataset.value;
+      const isCorrect = selectedValue === q.answer;
+
+      const buttons = optionsEl.querySelectorAll('.option-btn');
+      buttons.forEach(btn => {
+        btn.disabled = true;
+        if (btn.dataset.value === q.answer) btn.classList.add('correct');
+      });
+
+      if (isCorrect) {
+        gameState.score++;
+        comboCount++;
+        selectedBtn.classList.add('correct');
+        showComboPopup(comboCount);
+
+        setTimeout(() => {
+          if (gameState.currentQuestion >= 2) {
+            // 3문제 모두 정답 → 성공 화면
+            const catData = quizData[gameState.currentCategory];
+            characterImage.onerror = function() {
+              this.style.display = 'none';
+            };
+            characterImage.onload = function() {
+              this.style.display = 'block';
+            };
+            characterImage.style.display = 'block';
+            characterImage.src = catData.character;
+            characterImage.alt = catData.name + ' 캐릭터';
+            successBadge.textContent = catData.successBadge;
+            successTitle.textContent = catData.successTitle;
+            successMessage.textContent = catData.successMessage;
+            showScreen('success');
+            createConfetti();
+          } else {
+            gameState.currentQuestion++;
+            renderQuestion();
+          }
+        }, 1500);
+      } else {
+        selectedBtn.classList.add('wrong');
+        comboCount = 0;
+        setTimeout(() => {
+          showFailScreen(q.answer, '오답');
+        }, 800);
+      }
+    }
+
+    /* ===== 시간 초과 처리 ===== */
+    function handleTimeOut() {
+      if (gameState.isAnswered) return;
+      gameState.isAnswered = true;
+      comboCount = 0;
+
+      const q = gameState.questions[gameState.currentQuestion];
+      const buttons = optionsEl.querySelectorAll('.option-btn');
+      buttons.forEach(btn => {
+        btn.disabled = true;
+        if (btn.dataset.value === q.answer) btn.classList.add('correct');
+      });
+
+      setTimeout(() => {
+        showFailScreen(q.answer, '시간초과');
+      }, 800);
+    }
+
+    /* ===== 실패 화면 ===== */
+    function showFailScreen(answer, reason) {
+      failMessage.textContent = reason === '시간초과' ? '⏰ 시간이 초과되었어요!' : '정답은...';
+      failAnswer.textContent = answer;
+      failDesc.textContent = '';
+      showScreen('fail');
+    }
+
+    /* ===== 콤보 팝업 ===== */
+    function showComboPopup(count) {
+      const messages = { 1: '🔥 Good!', 2: '🔥🔥 Great!!', 3: '🔥🔥🔥 Perfect!!!' };
+      const msg = messages[count] || messages[3];
+      const popup = document.createElement('div');
+      popup.className = 'combo-popup';
+      popup.textContent = msg;
+      document.body.appendChild(popup);
+      setTimeout(() => popup.remove(), 900);
+    }
+
+    /* ===== Confetti 효과 ===== */
+    function createConfetti() {
+      const container = document.getElementById('confetti-container');
+      container.innerHTML = '';
+      const colors = ['#FF8FAB', '#A8D8EA', '#FFD93D', '#6BCB77', '#FF6B6B', '#DDA0DD', '#87CEEB'];
+      for (let i = 0; i < 30; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = Math.random() * 100 + '%';
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDuration = (2 + Math.random() * 2) + 's';
+        piece.style.animationDelay = Math.random() * 0.5 + 's';
+        piece.style.width = (6 + Math.random() * 8) + 'px';
+        piece.style.height = (6 + Math.random() * 8) + 'px';
+        piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        container.appendChild(piece);
+      }
+      setTimeout(() => { container.innerHTML = ''; }, 4000);
+    }
+
+    /* ===== 이벤트 핸들러 등록 ===== */
+
+    // 카테고리 선택
+    document.querySelectorAll('.category-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const category = card.dataset.category;
+        gameState.currentCategory = category;
+        gameState.currentQuestion = 0;
+        gameState.score = 0;
+        comboCount = 0;
+        gameState.questions = quizData[category].questions;
+        showScreen('quiz');
+        setTimeout(() => renderQuestion(), 100);
+      });
+    });
+
+    // 선택지 클릭
+    optionsEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.option-btn');
+      if (btn && !btn.disabled) handleAnswer(btn);
+    });
+
+    // 퀴즈 헤더 "다시 도전하기" → 확인 다이얼로그
+    btnRetry.addEventListener('click', () => {
+      stopTimer();
+      confirmDialog.classList.add('active');
+    });
+
+    // 확인 다이얼로그 - 확인
+    confirmYes.addEventListener('click', () => {
+      confirmDialog.classList.remove('active');
+      resetGame(gameState);
+      comboCount = 0;
+      showScreen('category');
+    });
+
+    // 확인 다이얼로그 - 취소
+    confirmNo.addEventListener('click', () => {
+      confirmDialog.classList.remove('active');
+      if (!gameState.isAnswered && !gameState.timer) startTimer();
+    });
+
+    // 오버레이 클릭도 취소로 처리
+    confirmOverlay.addEventListener('click', () => {
+      confirmDialog.classList.remove('active');
+      if (!gameState.isAnswered && !gameState.timer) startTimer();
+    });
+
+    // 성공 화면 "다시 도전하기"
+    btnSuccessRetry.addEventListener('click', () => {
+      resetGame(gameState);
+      comboCount = 0;
+      showScreen('category');
+    });
+
+    // 실패 화면 "다시 시도"
+    btnFailRetry.addEventListener('click', () => {
+      resetGame(gameState);
+      comboCount = 0;
+      showScreen('category');
+    });
+
+    // 이미지 줌 모달
+    quizImageWrap.addEventListener('click', () => {
+      const src = quizImage.src;
+      if (src && quizImage.style.display !== 'none') {
+        imageModalImg.src = src;
+        imageModal.classList.add('active');
+      }
+    });
+    imageModalClose.addEventListener('click', () => { imageModal.classList.remove('active'); });
+    imageModal.addEventListener('click', (e) => {
+      if (e.target === imageModal) imageModal.classList.remove('active');
+    });
+  </script>
+</body>
+</html>
